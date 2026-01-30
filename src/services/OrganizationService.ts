@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActorId,
+  ActorRole,
   BranchId,
   DepartmentId,
   SectionId,
@@ -97,7 +98,7 @@ export class OrganizationService {
         };
       }
 
-      if (administrator.role !== 'admin') {
+      if (administrator.role !== ActorRole.ADMIN) {
         return {
           success: false,
           message: 'Administrator must have Admin role'
@@ -134,7 +135,7 @@ export class OrganizationService {
       );
 
       // Log creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         branchId,
         'create',
@@ -208,7 +209,7 @@ export class OrganizationService {
           };
         }
 
-        if (leader.role !== 'leader') {
+        if (leader.role !== ActorRole.LEADER) {
           return {
             success: false,
             message: 'Leader must have Leader role'
@@ -246,7 +247,7 @@ export class OrganizationService {
       );
 
       // Log creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         departmentId,
         'create',
@@ -340,7 +341,7 @@ export class OrganizationService {
       );
 
       // Log creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         sectionId,
         'create',
@@ -398,7 +399,7 @@ export class OrganizationService {
         };
       }
 
-      if (leader.role !== 'leader') {
+      if (leader.role !== ActorRole.LEADER) {
         return {
           success: false,
           message: 'Leader must have Leader role'
@@ -436,7 +437,7 @@ export class OrganizationService {
       );
 
       // Log creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         homecellId,
         'create',
@@ -481,18 +482,27 @@ export class OrganizationService {
       }
 
       // Get branches the actor can see
-      const branchesQuery = `
-        SELECT b.* FROM branches b
-        WHERE ($1 = 'super_admin') 
-           OR (b.administrator = $2)
-           OR (b.id = ANY($3))
-      `;
-
-      const branchesResult = await this.db.query(branchesQuery, [
-        actor.role,
-        actorId,
-        actor.assignedBranches
-      ]);
+      let branchesResult;
+      
+      if (actor.role === ActorRole.SUPER_ADMIN) {
+        // Super_Admins can see all branches
+        const branchesQuery = `SELECT b.* FROM branches b`;
+        branchesResult = await this.db.query(branchesQuery);
+      } else if (actor.role === ActorRole.ADMIN) {
+        // Admins can see their assigned branches
+        const branchesQuery = `
+          SELECT b.* FROM branches b
+          WHERE b.administrator = $1 OR b.id = ANY($2)
+        `;
+        branchesResult = await this.db.query(branchesQuery, [actorId, actor.assignedBranches]);
+      } else {
+        // Other roles have limited access
+        const branchesQuery = `
+          SELECT b.* FROM branches b
+          WHERE b.id = ANY($1)
+        `;
+        branchesResult = await this.db.query(branchesQuery, [actor.assignedBranches]);
+      }
 
       const hierarchy = [];
 

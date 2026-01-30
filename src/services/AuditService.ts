@@ -313,4 +313,36 @@ export class AuditService {
       isSystemGenerated: row.is_system_generated
     };
   }
+
+  /**
+   * Log a data mutation with simplified parameters (for internal service use)
+   * 
+   * @param actorId - ID of the actor performing the mutation
+   * @param entityId - ID of the entity being mutated
+   * @param action - Type of mutation action
+   * @param oldValue - Previous value (for updates)
+   * @param newValue - New value
+   */
+  async logSimpleMutation(
+    actorId: ActorId,
+    entityId: EntityId,
+    action: string,
+    oldValue: JSONType | null,
+    newValue: JSONType | null
+  ): Promise<void> {
+    // Convert string action to AuditAction enum
+    const auditAction = (AuditAction as any)[action.toUpperCase()] || AuditAction.UPDATE;
+
+    await this.createAuditEntry({
+      entityId,
+      entityType: 'entity', // Generic entity type
+      actor: actorId,
+      action: auditAction,
+      oldValue,
+      newValue,
+      ipAddress: '127.0.0.1', // Default for server-side operations
+      userAgent: 'system', // Default for server-side operations
+      isSystemGenerated: false
+    });
+  }
 }

@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ActorId,
+  ActorRole,
   AttendanceRecord,
   AttendanceRecordId,
   Event,
@@ -111,7 +112,7 @@ export class AttendanceService {
       );
 
       // Log creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         eventId,
         'create',
@@ -237,7 +238,7 @@ export class AttendanceService {
       );
 
       // Log attendance recording
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.recordedBy,
         attendanceId,
         'create',
@@ -315,7 +316,7 @@ export class AttendanceService {
       const updatedRecord = this.mapDatabaseRowToAttendanceRecord(result.rows[0]);
 
       // Log the update
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         updatedBy,
         attendanceId,
         'update',
@@ -487,17 +488,17 @@ export class AttendanceService {
 
   private hasAuthorityOverEvent(actor: any, event: Event): boolean {
     // Super_Admins can record attendance for any event
-    if (actor.role === 'super_admin') {
+    if (actor.role === ActorRole.SUPER_ADMIN) {
       return true;
     }
 
     // Admins can record attendance for events in their assigned branches
-    if (actor.role === 'admin') {
+    if (actor.role === ActorRole.ADMIN) {
       return actor.assignedBranches.includes(event.branchId);
     }
 
     // Ushers can record attendance for events in their assigned branches
-    if (actor.role === 'usher') {
+    if (actor.role === ActorRole.USHER) {
       return actor.assignedBranches.includes(event.branchId);
     }
 

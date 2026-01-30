@@ -132,7 +132,7 @@ export class ActorService {
       );
 
       // Log the creation
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         request.createdBy,
         actor.id,
         'create',

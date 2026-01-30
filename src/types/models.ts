@@ -90,62 +90,49 @@ export interface Branch {
   readonly createdBy: ActorId;
   readonly createdAt: Timestamp;
   readonly departments: DepartmentId[];
-  readonly isActive: boolean;
 }
 
 export interface Department {
   readonly id: DepartmentId;
   readonly name: string;
-  readonly description: string;
   readonly branchId: BranchId;
   readonly leader: ActorId;
   readonly createdBy: ActorId;
   readonly createdAt: Timestamp;
   readonly sections: SectionId[];
   readonly members: ActorId[];
-  readonly isActive: boolean;
 }
 
 export interface Section {
   readonly id: SectionId;
   readonly name: string;
-  readonly description: string;
   readonly departmentId: DepartmentId;
   readonly leader: ActorId;
   readonly createdBy: ActorId;
   readonly createdAt: Timestamp;
   readonly members: ActorId[];
-  readonly isActive: boolean;
 }
 
 export interface Homecell {
   readonly id: HomecellId;
   readonly name: string;
-  readonly description: string;
   readonly leader: ActorId;
   readonly branchId: BranchId;
   readonly meetingLocation: string;
-  readonly meetingDay: string;
-  readonly meetingTime: string;
   readonly createdBy: ActorId;
   readonly createdAt: Timestamp;
   readonly members: ActorId[];
-  readonly isActive: boolean;
 }
 
 // Event and attendance models
 export interface Event {
   readonly id: EventId;
   readonly name: string;
-  readonly description: string;
   readonly branchId: BranchId;
   readonly startTime: Timestamp;
   readonly endTime: Timestamp;
-  readonly location: string;
   readonly createdBy: ActorId;
-  readonly createdAt: Timestamp;
   readonly attendanceRecords: AttendanceRecordId[];
-  readonly isActive: boolean;
 }
 
 export interface AttendanceRecord {
@@ -157,7 +144,6 @@ export interface AttendanceRecord {
   readonly recordedBy: ActorId;
   readonly seatingAssignment: string | null;
   readonly status: AttendanceStatus;
-  readonly notes: string | null;
 }
 
 // Audit and logging models
@@ -211,12 +197,12 @@ export interface Report {
 }
 
 export interface ReportSnapshot {
-  readonly reportId: string;
-  readonly snapshotId: string;
-  readonly createdAt: Timestamp;
-  readonly requestingActor: ActorId;
-  readonly parameters: JSON;
-  readonly dataHash: string;
+  readonly id: string;
+  readonly name: string;
+  readonly generatedBy: ActorId;
+  readonly generatedAt: Timestamp;
+  readonly data: JSON;
+  readonly reportType: string;
 }
 
 // Anomaly detection

@@ -149,11 +149,11 @@ export class ReportingService {
       const memberCountQuery = `
         SELECT COUNT(DISTINCT a.id) as total_members
         FROM actors a
-        WHERE a.role = 'member' 
+        WHERE a.role = $3 
           AND a.is_active = true
-          AND (a.assigned_branches @> ARRAY[$1] OR $2 = 'super_admin')
+          AND (a.assigned_branches @> ARRAY[$1] OR $2 = $4)
       `;
-      const memberCountResult = await this.db.query(memberCountQuery, [event.branch_id, requestedBy]);
+      const memberCountResult = await this.db.query(memberCountQuery, [event.branch_id, requestedBy, ActorRole.MEMBER, ActorRole.SUPER_ADMIN]);
       const totalMembers = parseInt(memberCountResult.rows[0].total_members);
 
       const presentCount = parseInt(stats.present_count);
@@ -275,12 +275,12 @@ export class ReportingService {
         FROM actors a
         LEFT JOIN attendance_records ar ON a.id = ar.member_id
         LEFT JOIN events e ON ar.event_id = e.id
-        WHERE a.role = 'member' AND a.is_active = true ${memberFilter}
+        WHERE a.role = $1 AND a.is_active = true ${memberFilter}
         GROUP BY a.id, a.username
         ORDER BY a.username
       `;
 
-      const result = await this.db.query(engagementQuery, queryParams);
+      const result = await this.db.query(engagementQuery, [ActorRole.MEMBER, ...queryParams]);
       
       const engagementReports: MemberEngagementReport[] = result.rows.map(row => {
         const totalEvents = parseInt(row.total_events) || 0;
@@ -391,8 +391,8 @@ export class ReportingService {
         SELECT 
           b.id as branch_id,
           b.name as branch_name,
-          COUNT(DISTINCT CASE WHEN a.role = 'member' AND a.is_active = true THEN a.id END) as total_members,
-          COUNT(DISTINCT CASE WHEN a.role = 'member' AND a.is_active = true AND ar.id IS NOT NULL THEN a.id END) as active_members,
+          COUNT(DISTINCT CASE WHEN a.role = $${paramIndex++} AND a.is_active = true THEN a.id END) as total_members,
+          COUNT(DISTINCT CASE WHEN a.role = $${paramIndex++} AND a.is_active = true AND ar.id IS NOT NULL THEN a.id END) as active_members,
           COUNT(DISTINCT d.id) as department_count,
           COUNT(DISTINCT h.id) as homecell_count,
           COUNT(DISTINCT e.id) as total_events
@@ -406,6 +406,9 @@ export class ReportingService {
         GROUP BY b.id, b.name
         ORDER BY b.name
       `;
+
+      // Add ActorRole.MEMBER parameters
+      queryParams.unshift(ActorRole.MEMBER, ActorRole.MEMBER);
 
       const result = await this.db.query(analyticsQuery, queryParams);
       
@@ -536,7 +539,7 @@ export class ReportingService {
     );
 
     // Log report generation
-    await this.auditService.logMutation(
+    await this.auditService.logSimpleMutation(
       generatedBy,
       snapshotId,
       'create',

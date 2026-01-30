@@ -90,7 +90,7 @@ export class AuthorityService {
       await this.actorRepository.update(adminId, { assignedBranches: newBranches });
 
       // Log the authority assignment
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         assignedBy,
         adminId,
         'update',
@@ -178,7 +178,7 @@ export class AuthorityService {
       });
 
       // Log the authority assignment
-      await this.auditService.logMutation(
+      await this.auditService.logSimpleMutation(
         assignedBy,
         leaderId,
         'update',
@@ -214,7 +214,7 @@ export class AuthorityService {
    * @returns True if assignment is valid
    */
   validateHierarchicalAuthority(assignerRole: ActorRole, targetRole: ActorRole): boolean {
-    const hierarchy = {
+    const hierarchy: Record<ActorRole, ActorRole[]> = {
       [ActorRole.SUPER_ADMIN]: [
         ActorRole.SUPER_ADMIN,
         ActorRole.ADMIN,

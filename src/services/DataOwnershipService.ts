@@ -51,7 +51,7 @@ export class DataOwnershipService {
     await this.db.query(query, [entityId, entityType, ownerId]);
 
     // Log the ownership assignment
-    await this.auditService.logMutation(
+    await this.auditService.logSimpleMutation(
       ownerId,
       entityId,
       'create',
@@ -99,7 +99,7 @@ export class DataOwnershipService {
     await this.db.query(query, [entityId, entityType, toActorId, fromActorId]);
 
     // Log the ownership transfer
-    await this.auditService.logMutation(
+    await this.auditService.logSimpleMutation(
       transferredBy,
       entityId,
       'update',
